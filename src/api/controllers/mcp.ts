@@ -209,6 +209,7 @@ export class MCPServerManager {
 
                 const transport = new StreamableHTTPServerTransport({
                     sessionIdGenerator: () => randomUUID(),
+                    enableJsonResponse: true, // 2025-11-25: return JSON instead of SSE for POST initialize
                     onsessioninitialized: (newSessionId: string) => {
                         logger.info(`[MCP] Session initialized: ${newSessionId}`);
                         sessionRef.id = newSessionId;
@@ -234,14 +235,30 @@ export class MCPServerManager {
                 return;
             }
 
-            // Case 3: No session + not initialize — reject
-            logger.warn("[MCP] POST without valid session or initialize request");
-            ctx.status = 400;
-            ctx.body = {
-                jsonrpc: "2.0",
-                error: { code: -32000, message: "Bad Request: No valid session. Send an initialize request first." },
-                id: null
-            };
+            // Case 3: No session + not initialize — stateless fallback
+            // OMP's HTTP client may not extract mcp-session-id header; create ephemeral session per request
+            logger.info("[MCP] POST without session, creating ephemeral transport (stateless fallback)");
+
+            const sessionRef = { id: "pending" };
+            const transport = new StreamableHTTPServerTransport({
+                sessionIdGenerator: () => randomUUID(),
+                enableJsonResponse: true,
+                onsessioninitialized: (newSessionId: string) => {
+                    logger.info(`[MCP] Ephemeral session initialized: ${newSessionId}`);
+                    sessionRef.id = newSessionId;
+                }
+            });
+
+            const server = this.createServerWithRef(sessionRef, request);
+            await server.connect(transport);
+            await transport.handleRequest(ctx.req, ctx.res, body);
+            ctx.respond = false;
+
+            // Cleanup after response
+            setTimeout(() => {
+                transport.close().catch(() => {});
+                server.close().catch(() => {});
+            }, 1000);
             return;
         }
 
@@ -258,6 +275,19 @@ export class MCPServerManager {
                 // Health check or initial probe
                 ctx.status = 200;
                 ctx.body = { status: "ok", service: "mimo-mcp", message: "Send a POST with initialize request to start a session." };
+                return;
+            }
+
+            // 2025-11-25 compat: unknown session with Accept: text/event-stream → SSE stream
+            const accept = ctx.headers["accept"] || "";
+            if (accept.includes("text/event-stream")) {
+                logger.info(`[MCP] SSE stream for unknown session ${sessionId} (2025-11-25 compat)`);
+                ctx.status = 200;
+                ctx.set("Content-Type", "text/event-stream");
+                ctx.set("Cache-Control", "no-cache");
+                ctx.set("Connection", "keep-alive");
+                ctx.res.write(": SSE ok\n\n");
+                ctx.respond = false;
                 return;
             }
 
