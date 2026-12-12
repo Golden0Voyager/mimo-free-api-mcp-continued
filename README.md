@@ -14,6 +14,49 @@
 > [!IMPORTANT]
 > **项目边界**：本仓库是社区维护的非官方派生项目，与小米公司无隶属或背书关系；"MiMo"、"Xiaomi" 等名称与商标归其权利人所有。本仓库基于 [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp)（GPL-3.0）继续维护，增量代码归本仓库维护者所有并以相同许可发布。完整归属见文末「上游来源与本项目贡献」。
 
+## 🚀 快速接入 (60 秒上手)
+
+**实测示例**（2026-12-12 经 `mimo.mi.com/studio` 新端点复测）：
+
+```text
+你      ：搜一下英伟达最新财报，营收和净利润各是多少？
+search  ：200 · 约 6s · 18 条结果（标题 / URL / 摘要 / 来源站点 / 发布时间）
+          1. 英伟达第三财季营收1158.44亿美元，净利润同比……
+
+你      ：[发一张图表截图] 这张表里利润率是多少？
+vision  ：200 · 冷图约 14s / 缓存命中约 2s（纯图片自动走 mimo-v2.6-pro）
+```
+
+**三步接入你的 AI 客户端**——先按下方「🐳 快速部署」起好服务并在 `.env` 填入 Token（宿主机端口以 docker-compose.yml 映射为准，默认 `8002`）：
+Claude Code：
+
+```bash
+claude mcp add --transport http mimo http://127.0.0.1:8002/mcp --header "Authorization: Bearer 你的Token"
+```
+
+Cursor：
+
+```json
+{
+  "mcpServers": {
+    "mimo": {
+      "url": "http://127.0.0.1:8002/mcp",
+      "type": "http",
+      "headers": { "Authorization": "Bearer 你的Token" }
+    }
+  }
+}
+```
+
+Codex（`~/.codex/config.toml`）：
+
+```toml
+[mcp_servers.mimo]
+url = "http://127.0.0.1:8002/mcp"
+http_headers = { Authorization = "Bearer 你的Token" }
+```
+
+> 服务端 `.env` 已配置 Token 时，客户端也可省略 Authorization 头。模型自动分流：搜索/对话/视频/音频/PDF 走 `mimo-v2.6-flash`，纯图片/多图走 `mimo-v2.6-pro`（细节见下方模型矩阵）。
 ## 🏗️ 核心特性 (V2.5 + V2.6 Features)
 
 1.  **V2.6 全系智能升级**: 默认对话、工具调用与搜索走 **`mimo-v2.6-flash`**，纯图片/多图识别自动走 **`mimo-v2.6-pro`**（实测复杂图文更快更细），视频/音频/PDF 自动走 **`mimo-v2.6-flash`**（稳定不超时）。
@@ -25,6 +68,30 @@
 7.  **Native MCP Server**: 集成最新 MCP 标准。赋予 Claude / Cursor 等客户端原生的 **联网搜索 (`search`)** 与 **视觉分析 (`vision`)** 能力。
 
 ---
+
+## 🧭 架构与自动路由
+
+```mermaid
+flowchart LR
+  C["AI 客户端（Claude Code / Cursor / Codex）"] -->|"MCP Streamable HTTP"| G["网关服务 :8001（宿主机映射 8002）"]
+  C -->|"OpenAI 兼容 REST"| G
+  G --> R{"按请求内容自动路由"}
+  R -->|"搜索 / 对话 / 工具调用 / 视频 / 音频 / PDF"| F["mimo-v2.6-flash"]
+  R -->|"纯图片 / 多图对比"| P["mimo-v2.6-pro"]
+  F --> U["mimo.mi.com/studio open-apis/react/chat"]
+  P --> U
+```
+
+**端到端实测耗时**（2026-12-12，本机经新端点，含上游思考与网络往返）：
+
+| 能力 | 耗时区间 |
+| :--- | :--- |
+| 联网搜索（含来源站点与日期元数据） | 约 6–10 秒 |
+| 对话（短问答） | 约 2 秒级 |
+| 识图 · 冷图（首次上传 + 解析 + 内容审核重试） | 约 14 秒 |
+| 识图 · 同图二次识别（媒体缓存命中） | 约 2 秒 |
+
+> 数值为端到端实测区间，随上游负载与网络波动；搜索耗时主要由上游模型思考与检索等待决定，并非本地网关引入。
 
 ## 📊 模型矩阵 (Model Matrix)
 
@@ -221,6 +288,18 @@ docker compose up -d --build
 
 ---
 
+## ❓ 常见问题 (FAQ)
+
+**Q：搜索/识图返回 401 或空结果？**
+先看容器日志 `docker logs mimo-free-api-mcp` 中上游的真实状态码。最常见原因是 Token 已过期，或三段值混搭（把新旧两次登录导出的 `mimo-mi-st_ph` 与 `mimo-mi-st_serviceToken` 拼在一起）。按「新手教程」重新导出**同一已登录会话**的三件套，拼好写入 `.env`，再执行 `docker compose up -d --force-recreate`。
+
+**Q：`.env` 换了新 Token，为什么没生效？**
+Token 在容器创建时注入，只改文件不重建容器不会生效。用 `--force-recreate` 按新 `.env` 重建即可，**不要加 `--build`**——凭证是运行时注入的，镜像本身不包含任何 Token，重新打包没有作用。
+
+**Q：为什么搜索要等几秒、冷图识图更久？**
+搜索需等上游模型思考后触发联网检索并流回结果，耗时主要由上游决定；识图冷图包含上传、解析与内容审核，新平台索引就绪存在数秒延迟（服务内置 8 次重试等待），同图二次识别走媒体缓存约 2 秒。
+
+---
 ## ⚖️ 免责声明 (Disclaimer)
 
 使用本项目前，请务必阅读并理解以下条款：
