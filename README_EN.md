@@ -14,6 +14,50 @@ English | [简体中文](./README.md)
 > [!IMPORTANT]
 > **Project boundary**: This is a community-maintained, unofficial derivative project with no affiliation to or endorsement by Xiaomi. "MiMo", "Xiaomi" and related names/trademarks belong to their respective owners. This repository continues [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) (GPL-3.0); incremental code belongs to this repository's maintainers and is released under the same license. See "Upstream & Contributions" at the end for full attribution.
 
+## 🚀 Quick Access (60-second setup)
+
+**Live example** (measured 2026-12-12 against the new `mimo.mi.com/studio` endpoint):
+
+```text
+You     : Search the web for NVIDIA's latest earnings — revenue and net income?
+search  : 200 · ~6s · 18 results (title / URL / snippet / source / date)
+          1. NVIDIA Q3 revenue $115.8B, net income up …
+
+You     : [chart screenshot] What is the profit margin in this table?
+vision  : 200 · cold image ~14s / cache hit ~2s (images auto-route to mimo-v2.6-pro)
+```
+
+**Connect your AI client in three steps** — first start the service and put your token in `.env` (see "🐳 Quick Deployment" below; compose maps host port `8002` by default):
+
+Claude Code:
+
+```bash
+claude mcp add --transport http mimo http://127.0.0.1:8002/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+Cursor:
+
+```json
+{
+  "mcpServers": {
+    "mimo": {
+      "url": "http://127.0.0.1:8002/mcp",
+      "type": "http",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.mimo]
+url = "http://127.0.0.1:8002/mcp"
+http_headers = { Authorization = "Bearer YOUR_TOKEN" }
+```
+
+> If the server already holds a token in `.env`, clients may omit the Authorization header. Auto-routing: search / chat / video / audio / PDF → `mimo-v2.6-flash`; images / multi-image → `mimo-v2.6-pro` (see the Model Matrix below).
+
 ## 🏗️ Core Features (V2.5 + V2.6 Features)
 
 1.  **V2.6 Smart Default Upgrade**: Default chat, tool calling, and search route to **`mimo-v2.6-flash`**; pure single/multi-image vision auto-routes to **`mimo-v2.6-pro`** (faster and deeper on complex OCR/charts/UI/code), while video/audio/PDF stay on **`mimo-v2.6-flash`** for reliable completion.
@@ -25,6 +69,30 @@ English | [简体中文](./README.md)
 7.  **Native MCP Server**: Integrated with the latest MCP standards. Empowers clients like Claude and Cursor with native **web search (`search`)** and **visual analysis (`vision`)** capabilities.
 
 ---
+
+## 🧭 Architecture & Auto-Routing
+
+```mermaid
+flowchart LR
+  C["AI client (Claude Code / Cursor / Codex)"] -->|"MCP Streamable HTTP"| G["Gateway :8001 (host-mapped to 8002)"]
+  C -->|"OpenAI-compatible REST"| G
+  G --> R{"Auto-routed by request content"}
+  R -->|"Search / chat / tool calls / video / audio / PDF"| F["mimo-v2.6-flash"]
+  R -->|"Images / multi-image comparison"| P["mimo-v2.6-pro"]
+  F --> U["mimo.mi.com/studio open-apis/react/chat"]
+  P --> U
+```
+
+**Measured end-to-end latency** (2026-12-12, local machine via the new endpoint, including upstream reasoning and network):
+
+| Capability | Latency range |
+| :--- | :--- |
+| Web search (with source/date metadata) | ~6–10 s |
+| Chat (short Q&A) | ~2 s |
+| Vision · cold image (first upload + parse + audit retries) | ~14 s |
+| Vision · repeat image (media-cache hit) | ~2 s |
+
+> Figures are measured end-to-end ranges that vary with upstream load and network; search latency is dominated by upstream reasoning and retrieval waits, not by this gateway.
 
 ## 📊 Model Matrix
 
@@ -221,6 +289,18 @@ You are the automated deployment assistant for the mimo-free-api-mcp project. Ex
 
 ---
 
+## ❓ FAQ
+
+**Q: Search/vision returns 401 or empty results?**
+Check the container log (`docker logs mimo-free-api-mcp`) for the real upstream status code. The most common causes are an expired token, or a token mixing segments from two different logins (e.g. `mimo-mi-st_ph` from one session and `mimo-mi-st_serviceToken` from another). Re-export all three cookies from the **same logged-in session** per the Token tutorial, reassemble `.env`, then run `docker compose up -d --force-recreate`.
+
+**Q: I updated the token in `.env` but nothing changed?**
+The token is injected when the container is created; editing the file alone does nothing. Recreate with `--force-recreate` so the new `.env` takes effect — do **not** add `--build`: credentials are runtime-injected and the image contains no token, so rebuilding changes nothing.
+
+**Q: Why does search take seconds, and cold vision even longer?**
+Search waits for the upstream model to finish reasoning, trigger web retrieval, and stream results back — the delay is upstream. Cold vision uploads, parses, and safety-audits the file; the new platform needs a few seconds before indexing is ready (the service retries the audit 8 times), while repeat images hit the media cache in ~2 s.
+
+---
 ## ⚖️ Disclaimer
 
 Please read and understand the following terms before using this project:
