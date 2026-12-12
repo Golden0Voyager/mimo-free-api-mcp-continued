@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.golden0voyager/mimo-free-api-mcp-continued",
+  "name": "io.github.Golden0Voyager/mimo-free-api-mcp-continued",
   "title": "MiMo Free API MCP (Continued)",
   "description": "Xiaomi MiMo web search and vision MCP server with auto model routing. Self-hosted via Docker.",
   "version": "1.5.0",

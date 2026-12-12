@@ -40,7 +40,7 @@ COPY --from=build /app/public ./public
 COPY --from=build /app/*.wasm ./
 COPY --from=prod-deps /app/node_modules ./node_modules
 
-LABEL io.modelcontextprotocol.server.name="io.github.golden0voyager/mimo-free-api-mcp-continued"
+LABEL io.modelcontextprotocol.server.name="io.github.Golden0Voyager/mimo-free-api-mcp-continued"
 
 EXPOSE 8001
 
