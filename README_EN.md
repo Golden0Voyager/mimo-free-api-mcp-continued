@@ -301,6 +301,16 @@ The token is injected when the container is created; editing the file alone does
 Search waits for the upstream model to finish reasoning, trigger web retrieval, and stream results back — the delay is upstream. Cold vision uploads, parses, and safety-audits the file; the new platform needs a few seconds before indexing is ready (the service retries the audit 8 times), while repeat images hit the media cache in ~2 s.
 
 ---
+## 🔗 Glama Score & Online Testing
+
+[![Golden0Voyager/mimo-free-api-mcp-continued MCP server](https://glama.ai/mcp/servers/Golden0Voyager/mimo-free-api-mcp-continued/badges/score.svg)](https://glama.ai/mcp/servers/Golden0Voyager/mimo-free-api-mcp-continued)
+
+On the Glama listing page you can:
+
+- browse the tools this server provides (`search` / `vision`) and its quality score;
+- test tool calls online via the [MCP Inspector](https://glama.ai/mcp/inspector) (bring your own token; no credentials are bundled with this project).
+
+---
 ## ⚖️ Disclaimer
 
 Please read and understand the following terms before using this project:
