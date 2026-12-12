@@ -11,6 +11,9 @@ English | [简体中文](./README.md)
 
 ---
 
+> [!IMPORTANT]
+> **Project boundary**: This is a community-maintained, unofficial derivative project with no affiliation to or endorsement by Xiaomi. "MiMo", "Xiaomi" and related names/trademarks belong to their respective owners. This repository continues [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) (GPL-3.0); incremental code belongs to this repository's maintainers and is released under the same license. See "Upstream & Contributions" at the end for full attribution.
+
 ## 🏗️ Core Features (V2.5 + V2.6 Features)
 
 1.  **V2.6 Smart Default Upgrade**: Default chat, tool calling, and search route to **`mimo-v2.6-flash`**; pure single/multi-image vision auto-routes to **`mimo-v2.6-pro`** (faster and deeper on complex OCR/charts/UI/code), while video/audio/PDF stay on **`mimo-v2.6-flash`** for reliable completion.
@@ -223,7 +226,7 @@ You are the automated deployment assistant for the mimo-free-api-mcp project. Ex
 Please read and understand the following terms before using this project:
 
 1. **Not an official project**: This project has **no affiliation** with Xiaomi Inc. or its MiMo products. The "MiMo" name and trademarks belong to Xiaomi. It is implemented by reverse-engineering the official web interface, for technical learning and research purposes only.
-2. **Learning & research only**: The project (including all source code) is for personal learning, technical research, and academic exchange. **Commercial use** and any illegal use are strictly prohibited.
+2. **License & use**: This project is licensed under GPL-3.0 (see item 6), which itself permits commercial use; however, connecting to Xiaomi's official services requires compliance with its user agreement and applicable laws, and account/compliance risks are borne by the user.
 3. **No stability guarantee**: The official interface may change or be hardened at any time, breaking part or all of this project's functionality; the author and contributors make no promises regarding availability or accuracy.
 4. **Use at your own risk**: Any consequences of using this project (including capturing and using Tokens) — including but not limited to account restrictions, risk control, or bans — are **borne by the user**.
 5. **Compliance**: Please comply with the official Xiaomi MiMo user agreement and applicable laws and regulations; upon official request, this project will cease maintenance.
@@ -235,19 +238,27 @@ Please read and understand the following terms before using this project:
 
 This project is forked from [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) (v1.2.1, last updated 2026-04-26) — credits to the original author [Fu-Jie](https://github.com/Fu-Jie) for the core reverse engineering of the MiMo web interface and the initial implementation. Since upstream is no longer maintained while the Xiaomi platform keeps evolving, this repository continues maintenance under the name **mimo-free-api-mcp-continued** and keeps its divergence from upstream documented here.
 
+**Rights & license boundary**:
+
+- **Upstream original code** (the v1.2.1 baseline) belongs to the upstream author [Fu-Jie](https://github.com/Fu-Jie) and upstream contributors under GPL-3.0; this repository claims no rights over that portion, and the relevant copyright and license notices (see [`LICENSE`](./LICENSE)) are preserved in full.
+- **This repository's incremental code** (all changes since v1.3.0) belongs to this repository's maintainers and contributors, also released under GPL-3.0; any redistribution must retain the LICENSE, the upstream attribution, and the same license, and must not remove this section.
+- **Trademarks & official assets**: "MiMo", "Xiaomi" and related names/trademarks, as well as Xiaomi's official website, interfaces, and server-side assets, belong to Xiaomi. This project uses them descriptively for compatibility only, distributes no official code, assets, or credentials, and implies no official endorsement.
+- **Account credentials**: Tokens are obtained and kept by users from their own account sessions; consequences of leaked credentials or non-compliant use are borne by the user (see Disclaimer items 4–5 above).
+
 **Inherited from upstream** (v1.2.1, GPL-3.0):
 
 - Core reverse-engineered MiMo web interface and OpenAI-compatible gateway
 - Base dialogue and the three-step media upload protocol (genUploadInfo → FDS PUT → parse)
 - Unified API & MCP Server architecture and the Docker deployment scheme
 
-**This repository's contributions** (v1.3.0 → v1.5.0):
+**This repository's contributions** (v1.3.0 → current `main`):
 
 | Version | Contribution |
 | :--- | :--- |
 | v1.3.0 | MiMo V2.6 series (pro / flash) support; vision/tools auto-upgrade respects explicitly requested V2.6; MCP tool models configurable via `MCP_SEARCH_MODEL` / `MCP_VISION_MODEL`; bare-ID routing fix for V2.6 Flash |
 | v1.4.0 | Adaptation to the platform's 2026-10 react protocol upgrade (old endpoint fully retired): full migration to `/open-apis/react/chat`, standalone `reasoningContent` field, new image moderation (audit/submit) pipeline, `error`/`sensitive_query` passthrough, `[TOOL_CALL]` marker protocol restoring Function Calling, auto-mapping of the retired `mimo-v2-flash` |
 | v1.5.0 | Upgraded defaults to V2.6 with workload routing (image-only vision → `mimo-v2.6-pro`; video/audio/PDF/search/tools → `mimo-v2.6-flash`); search URL dedup/merge, `siteName`/`datePublished` metadata, domain/limit filters & retry; multi-image `images` vision, audit retry, `model:md5`-scoped `mediaCache`, 90s timeout & explicit error surfacing (`isError: true`); pinned `Dockerfile` to `node:24-alpine` |
+| Post-v1.5.0 (main, unreleased) | Migrated to the new `mimo.mi.com/studio` endpoint (`mimo-mi-st_ph` parameter and `mimo-mi-st_*` cookie names; the old aistudio endpoint now returns 401/405); extended the image audit retry window from 3×1s to 8×1.5s for the new platform's indexing delay |
 | Ongoing | GitHub Actions CI (hard tsc gate + build), GHCR multi-arch prebuilt images, bilingual docs, one-shot deployment prompt, disclaimer and token guide |
 
 > Platform protocol details (react endpoint, SSE event structure, model availability) were verified against live captures of the official web client.
