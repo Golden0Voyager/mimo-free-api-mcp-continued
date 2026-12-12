@@ -1,5 +1,5 @@
 {
-  "name": "mimo-free-api-mcp",
+  "name": "mimo-free-api-mcp-continued",
   "version": "1.5.0",
   "description": "MiMo Free API MCP: Unified OpenAI Gateway & Model Context Protocol Server",
   "main": "dist/index.mjs",
@@ -17,7 +17,10 @@
     "start": "node --enable-source-maps --no-node-snapshot dist/index.js",
     "build": "npx tsup src/index.ts --format cjs,esm --sourcemap --dts --clean --publicDir public"
   },
-  "author": "Fu-Jie",
+  "author": "Golden0Voyager",
+  "contributors": [
+    { "name": "Fu-Jie", "url": "https://github.com/Fu-Jie" }
+  ],
   "license": "GPL-3.0",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -52,10 +55,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Golden0Voyager/mimo-free-api-mcp.git"
+    "url": "git+https://github.com/Golden0Voyager/mimo-free-api-mcp-continued.git"
   },
   "bugs": {
-    "url": "https://github.com/Golden0Voyager/mimo-free-api-mcp/issues"
+    "url": "https://github.com/Golden0Voyager/mimo-free-api-mcp-continued/issues"
   },
-  "homepage": "https://github.com/Golden0Voyager/mimo-free-api-mcp#readme"
+  "homepage": "https://github.com/Golden0Voyager/mimo-free-api-mcp-continued#readme"
 }
