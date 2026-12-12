@@ -300,6 +300,16 @@ Token 在容器创建时注入，只改文件不重建容器不会生效。用 `
 搜索需等上游模型思考后触发联网检索并流回结果，耗时主要由上游决定；识图冷图包含上传、解析与内容审核，新平台索引就绪存在数秒延迟（服务内置 8 次重试等待），同图二次识别走媒体缓存约 2 秒。
 
 ---
+## 🔗 Glama 评分与在线测试
+
+[![Golden0Voyager/mimo-free-api-mcp-continued MCP server](https://glama.ai/mcp/servers/Golden0Voyager/mimo-free-api-mcp-continued/badges/score.svg)](https://glama.ai/mcp/servers/Golden0Voyager/mimo-free-api-mcp-continued)
+
+在 Glama 列表页可以：
+
+- 浏览本服务器提供的工具（`search` / `vision`）与质量评分；
+- 通过 [MCP Inspector](https://glama.ai/mcp/inspector) 在线测试工具调用（需填入你自己的 Token，本项目不内置任何凭证）。
+
+---
 ## ⚖️ 免责声明 (Disclaimer)
 
 使用本项目前，请务必阅读并理解以下条款：
