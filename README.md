@@ -5,7 +5,7 @@
 [English](./README_EN.md) | 简体中文
 
 
-> 基于小米大模型（MiMo）官方网站（[aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com)）逆向构建的高级 OpenAI 兼容网关 + 原生 MCP 插件集成。全量默认升级至 **MiMo V2.6** 系列（`mimo-v2.6-flash` / `mimo-v2.6-pro`），支持 **Thinking (思维链) 协议** 与 **Omni (全模态) 交互**。
+> 基于小米大模型（MiMo）官方网站（[mimo.mi.com/studio](https://mimo.mi.com/studio)）逆向构建的高级 OpenAI 兼容网关 + 原生 MCP 插件集成。全量默认升级至 **MiMo V2.6** 系列（`mimo-v2.6-flash` / `mimo-v2.6-pro`），支持 **Thinking (思维链) 协议** 与 **Omni (全模态) 交互**。
 >
 > **🎉 v1.5.0**：全量默认升级至 **MiMo V2.6** 系列（文本/搜索/视频/PDF 走 `mimo-v2.6-flash`，纯图片/多图识图自动走 `mimo-v2.6-pro`），新增搜索 URL 去重合并、域名过滤与站点/日期元数据，以及 MCP 多图对比与错误显式透传。上游 [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) 已于 2026-04 停止维护，本仓库持续跟进平台变更。
 
@@ -50,7 +50,7 @@
 ### 方式 A：一键式 .env 部署 (推荐)
 在根目录创建 `.env` 文件（可参考 `.env.example`），填入从官网获取的三段式 Token：
 ```env
-# 格式: ph.userId.serviceToken
+# 格式: ph.userId.mimo-mi-st_serviceToken
 token=xxxxxxxx.yyyyyyyy.zzzzzzzz
 ```
 
@@ -62,37 +62,37 @@ Authorization: Bearer YOUR_MIMO_TOKEN
 
 ### 📖 新手教程：3 分钟获取 Token
 
-> 前置要求：已注册并登录小米账号，能正常打开 [aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com)
+> 前置要求：已注册并登录小米账号，能正常打开 [mimo.mi.com/studio](https://mimo.mi.com/studio)
 
-1. **登录** [aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com)，进入对话页面。
+1. **登录** [mimo.mi.com/studio](https://mimo.mi.com/studio)，进入对话页面。
 2. **打开开发者工具**：按 `F12`（macOS 为 `⌥ + ⌘ + I`），或页面空白处右键 → **检查 / Inspect**。
-3. **进入 Cookie 面板**：点击顶部 **Application**（应用）标签页 → 左侧栏展开 **Cookies** → 点击 `https://aistudio.xiaomimimo.com`。
+3. **进入 Cookie 面板**：点击顶部 **Application**（应用）标签页 → 左侧栏展开 **Cookies** → 点击 `https://mimo.mi.com/studio`。
    > Firefox 用户：顶部标签为 **存储 / Storage** → 左侧 **Cookie**。
 4. **复制三个值**：在右侧 Cookie 列表中分别找到下面三行，双击 **Value** 列复制其值：
    | Name（名称） | 说明 |
    | :--- | :--- |
-   | `xiaomichatbot_ph` | 第一段（以 `==` 结尾的短串） |
+   | `mimo-mi-st_ph` | 第一段（22 字符的短串） |
    | `userId` | 第二段（纯数字） |
-   | `serviceToken` | 第三段（很长的串） |
+   | `mimo-mi-st_serviceToken` | 第三段（很长的串） |
 5. **按顺序拼接**：三段用英文句点 `.` 连接，得到：
    ```text
-   <xiaomichatbot_ph的值>.<userId的值>.<serviceToken的值>
+   <mimo-mi-st_ph的值>.<userId的值>.<mimo-mi-st_serviceToken的值>
    ```
-6. **写入 `.env`**：将拼接结果粘贴到项目根目录 `.env` 的 `token=` 后面，然后重启服务（`docker compose up -d` 或重新运行 `npm start`）。
+6. **写入 `.env`**：将拼接结果粘贴到项目根目录 `.env` 的 `token=` 后面，然后重建容器（`docker compose up -d --force-recreate`）或重新运行 `npm start`。
 
 <details>
-<summary>🔎 Application 面板里找不到 serviceToken？用网络面板抓一次</summary>
+<summary>🔎 Application 面板里找不到 mimo-mi-st_serviceToken？用网络面板抓一次</summary>
 
 1. 开发者工具切到 **Network**（网络）标签页，按 `F5` 刷新页面。
 2. 在请求列表中点击任意一个 `open-apis` 开头的请求。
-3. 在右侧 **Request Headers**（请求标头）中找到 `Cookie:` 那一行，分别复制 `xiaomichatbot_ph=`、`userId=`、`serviceToken=` 后面的值（每段值以 `;` 结束）。
+3. 在右侧 **Request Headers**（请求标头）中找到 `Cookie:` 那一行，分别复制 `mimo-mi-st_ph=`、`userId=`、`mimo-mi-st_serviceToken=` 后面的值（每段值以 `;` 结束）。
 
 </details>
 
 > [!IMPORTANT]
 > - **Token 会过期**（通常可维持数月）。若所有模型突然返回**空回复**，99% 是 token 过期了——按上述步骤重新抓取并更新 `.env` 即可。
 > - **不要泄露 Token**：它等同你的账号会话凭证。`.env` 已被 `.gitignore` 排除，请勿提交或分享。
-> - 第三段 `serviceToken` 是 `HttpOnly` Cookie，通过 JS 的 `document.cookie` 读不到，必须在上述面板中查看。
+> - 第三段 `mimo-mi-st_serviceToken` 是 `HttpOnly` Cookie，通过 JS 的 `document.cookie` 读不到，必须在上述面板中查看。
 
 ---
 
@@ -161,7 +161,7 @@ docker run -d --name mimo-free-api-mcp \
 ```
 
 > [!NOTE]
-> - **镜像本身不包含任何凭证**：每个用户必须通过 `-e token=` 注入**自己的** Token（获取方式见上文「新手教程」），也可以改用 `-e xiaomichatbot_ph=xxx -e userId=xxx -e xiaomichatbot_serviceToken=xxx` 三段式注入。
+> - **镜像本身不包含任何凭证**：每个用户必须通过 `-e token=` 注入**自己的** Token（获取方式见上文「新手教程」），也可以改用 `-e mimo-mi-st_ph=xxx -e userId=xxx -e mimo-mi-st_serviceToken=xxx` 三段式注入。
 > - Token 过期后无需重新拉镜像，重启容器换新 token 即可：`docker rm -f mimo-free-api-mcp` 后用新值重跑上面的命令。
 > - 全部可用版本见[镜像发布页](https://github.com/Golden0Voyager/mimo-free-api-mcp-continued/pkgs/container/mimo-free-api-mcp-continued)；也可使用 `latest` 标签跟随主线。
 
@@ -192,10 +192,10 @@ docker compose up -d --build
 - 完成标准：README.md 与 docker-compose.yml 存在。
 
 【阶段 2：获取凭证（关键）】
-- 目标：取得域名 aistudio.xiaomimimo.com 下【已登录】会话的三个 Cookie：xiaomichatbot_ph、userId、serviceToken。注意 serviceToken 是 HttpOnly Cookie。
-- 路径 A（你具备浏览器控制能力，如 Playwright/CDP/浏览器扩展）：打开 https://aistudio.xiaomimimo.com（优先复用用户已登录的浏览器会话）；若页面显示未登录，停止并请用户先在该浏览器中登录小米账号。然后用 CDP/Playwright 的 Cookie 读取接口（可读取 HttpOnly）获取上述三个 Cookie 的值。
+- 目标：取得域名 mimo.mi.com/studio 下【已登录】会话的三个 Cookie：mimo-mi-st_ph、userId、mimo-mi-st_serviceToken。注意 mimo-mi-st_serviceToken 是 HttpOnly Cookie。
+- 路径 A（你具备浏览器控制能力，如 Playwright/CDP/浏览器扩展）：打开 https://mimo.mi.com/studio（优先复用用户已登录的浏览器会话）；若页面显示未登录，停止并请用户先在该浏览器中登录小米账号。然后用 CDP/Playwright 的 Cookie 读取接口（可读取 HttpOnly）获取上述三个 Cookie 的值。
 - 路径 B（无浏览器能力）：请用户自行按项目 README 中「新手教程：3 分钟获取 Token」的步骤，从开发者工具复制三个 Cookie 值给你。
-- 将三个值按 <ph>.<userId>.<serviceToken> 拼接，写入项目根目录的 .env 文件：token=<拼接结果>（单行；.env 已被 .gitignore 排除，不要提交）。
+- 将三个值按 <ph>.<userId>.<mimo-mi-st_serviceToken> 拼接，写入项目根目录的 .env 文件：token=<拼接结果>（单行；.env 已被 .gitignore 排除，不要提交）。
 - 安全要求：Token 等同账号会话凭证，不要在日志或对话中完整输出。
 - 完成标准：.env 存在且 token= 行格式为三段式（两个英文句点分隔）。
 

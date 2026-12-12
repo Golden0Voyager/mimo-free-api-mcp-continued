@@ -108,9 +108,9 @@ const updateSafeThreshold = (failedTokens: number) => {
 const CREDENTIALS_PATH = path.resolve('./credentials.json');
 
 function extractXiaomichatbotPh(cookie: string): string {
-    const match = cookie.match(/xiaomichatbot_ph="?([^";\s]+)"?/);
+    const match = cookie.match(/(?:mimo-mi-st_ph|xiaomichatbot_ph)="?([^";\s]+)"?/);
     if (!match) {
-        throw new APIException(EX.API_REQUEST_FAILED, "Cannot extract xiaomichatbot_ph from cookie");
+        throw new APIException(EX.API_REQUEST_FAILED, "Cannot extract mimo-mi-st_ph from cookie");
     }
     return match[1];
 }
@@ -135,7 +135,7 @@ export async function getCredentials(req?: any) {
             const userId = parts.length === 3 ? parts[1] : (process.env.xiaomichatbot_userId || "");
             const serviceToken = parts[parts.length - 1];
             
-            const cookie = `userId=${userId}; xiaomichatbot_ph=${ph}; serviceToken=${serviceToken}`;
+            const cookie = `userId=${userId}; mimo-mi-st_ph=${ph}; mimo-mi-st_serviceToken=${serviceToken}`;
             registerToken(cookie);
             
             return { xiaomichatbot_ph: ph, userId: userId, serviceToken: serviceToken, cookie: cookie };
@@ -151,17 +151,17 @@ export async function getCredentials(req?: any) {
             const ph = parts[0];
             const userId = parts.length === 3 ? parts[1] : (process.env.xiaomichatbot_userId || "");
             const serviceToken = parts[parts.length - 1];
-            const cookie = `userId=${userId}; xiaomichatbot_ph=${ph}; serviceToken=${serviceToken}`;
+            const cookie = `userId=${userId}; mimo-mi-st_ph=${ph}; mimo-mi-st_serviceToken=${serviceToken}`;
             return { xiaomichatbot_ph: ph, userId: userId, serviceToken: serviceToken, cookie: cookie };
         }
     }
 
-    const envPh = process.env.xiaomichatbot_ph;
+    const envPh = process.env.mimo_mi_st_ph || process.env.xiaomichatbot_ph;
     const envUserId = process.env.xiaomichatbot_userId;
-    const envToken = process.env.xiaomichatbot_serviceToken;
+    const envToken = process.env.mimo_mi_st_serviceToken || process.env.xiaomichatbot_serviceToken;
 
     if (envPh && envToken) {
-        const cookie = `userId=${envUserId || ""}; xiaomichatbot_ph=${envPh}; serviceToken=${envToken}`;
+        const cookie = `userId=${envUserId || ""}; mimo-mi-st_ph=${envPh}; mimo-mi-st_serviceToken=${envToken}`;
         return {
             xiaomichatbot_ph: envPh,
             userId: envUserId || "",
@@ -240,13 +240,13 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
     const headers = { 
         "Cookie": cookie, 
         "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Referer": "https://aistudio.xiaomimimo.com/", "Origin": "https://aistudio.xiaomimimo.com"
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Referer": "https://mimo.mi.com/studio/", "Origin": "https://mimo.mi.com"
     };
 
     try {
         // 1. 获取上传签名 URL
         const infoRes = await axios.post(
-            `https://aistudio.xiaomimimo.com/open-apis/resource/genUploadInfo?xiaomichatbot_ph=${encodeURIComponent(xiaomichatbot_ph)}`,
+            `https://mimo.mi.com/studio/open-apis/resource/genUploadInfo?mimo-mi-st_ph=${encodeURIComponent(xiaomichatbot_ph)}`,
             { fileName, fileContentMd5: md5 },
             { headers }
         );
@@ -272,7 +272,7 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
         logger.info(`[FDS PUT Success] ${objectName}`);
 
         // 3. 注册挂载并换取核心 ID (增加重试机制)
-        const parseUrl = `https://aistudio.xiaomimimo.com/open-apis/resource/parse?fileUrl=${encodeURIComponent(resourceUrl)}&objectName=${encodeURIComponent(objectName)}&model=${readyModelForParse}&xiaomichatbot_ph=${encodeURIComponent(xiaomichatbot_ph)}`;
+        const parseUrl = `https://mimo.mi.com/studio/open-apis/resource/parse?fileUrl=${encodeURIComponent(resourceUrl)}&objectName=${encodeURIComponent(objectName)}&model=${readyModelForParse}&mimo-mi-st_ph=${encodeURIComponent(xiaomichatbot_ph)}`;
         logger.info(`[Multimedia Parse Request] URL: ${parseUrl}`);
         
         let parseRes: any;
@@ -283,7 +283,7 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
             try {
                 parseRes = await axios.post(parseUrl, {}, {
                     timeout: 30000,
-                    headers: { "Cookie": cookie, "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Referer": "https://aistudio.xiaomimimo.com/", "Origin": "https://aistudio.xiaomimimo.com" }
+                    headers: { "Cookie": cookie, "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Referer": "https://mimo.mi.com/studio/", "Origin": "https://mimo.mi.com" }
                 });
                 if (parseRes.data && parseRes.data.code === 0 && parseRes.data.data && parseRes.data.data.id) {
                     logger.info(`[Ingestion Success] Resource ID: ${parseRes.data.data.id}`);
@@ -316,7 +316,7 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
                 for (let auditAttempt = 1; auditAttempt <= 3; auditAttempt++) {
                     try {
                         const auditRes = await axios.post(
-                            `https://aistudio.xiaomimimo.com/open-apis/audit/submit?xiaomichatbot_ph=${encodeURIComponent(xiaomichatbot_ph)}`,
+                            `https://mimo.mi.com/studio/open-apis/audit/submit?mimo-mi-st_ph=${encodeURIComponent(xiaomichatbot_ph)}`,
                             { businessCode: "chat_input_image", fileUrl: resourceUrl, fileName },
                             { headers, timeout: 15000 }
                         );
@@ -676,21 +676,21 @@ Current Task: `;
             
             const encodedPh = encodeURIComponent(xiaomichatbot_ph);
             // 🌟 平台升级 (2026-10)：官方网页客户端已切换至 react/chat 端点，旧 bot/chat 对所有请求返回「平台升级」提示
-            const url = `https://aistudio.xiaomimimo.com/open-apis/react/chat?xiaomichatbot_ph=${encodedPh}`;
+            const url = `https://mimo.mi.com/studio/open-apis/react/chat?mimo-mi-st_ph=${encodedPh}`;
             const headers: any = {
                 "Content-Type": "application/json",
                 "Accept": "*/*",
                 "Cookie": cookie,
                 "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
-                "Referer": "https://aistudio.xiaomimimo.com/",
-                "Origin": "https://aistudio.xiaomimimo.com",
+                "Referer": "https://mimo.mi.com/studio/",
+                "Origin": "https://mimo.mi.com",
                 "x-timezone": "Asia/Shanghai"
             };
             logger.info(`[Marker] 3. Target URL: ${url}`);
 
             // 🌟 核心修正：使用子代理抓包确认的真实 STATION 同步路径
-            const saveUrl = `https://aistudio.xiaomimimo.com/open-apis/chat/conversation/save?xiaomichatbot_ph=${encodedPh}`;
-            const titleUrl = `https://aistudio.xiaomimimo.com/open-apis/chat/conversation/genTitle?xiaomichatbot_ph=${encodedPh}`;
+            const saveUrl = `https://mimo.mi.com/studio/open-apis/chat/conversation/save?mimo-mi-st_ph=${encodedPh}`;
+            const titleUrl = `https://mimo.mi.com/studio/open-apis/chat/conversation/genTitle?mimo-mi-st_ph=${encodedPh}`;
             
             // 🌟 react 协议的 save 精简为三字段，不再透传 multiMedias/parentId
             const savePayload = {
@@ -1286,8 +1286,8 @@ function executeSingleSearch(
         "Accept": "*/*",
         "Cookie": cookie,
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
-        "Referer": "https://aistudio.xiaomimimo.com/",
-        "Origin": "https://aistudio.xiaomimimo.com",
+        "Referer": "https://mimo.mi.com/studio/",
+        "Origin": "https://mimo.mi.com",
         "x-timezone": "Asia/Shanghai"
     };
 
@@ -1404,7 +1404,7 @@ export async function performSearch(query: string, req?: unknown, options: Searc
     const creds = await getCredentials(req);
     const { cookie, xiaomichatbot_ph } = creds;
     const encodedPh = encodeURIComponent(xiaomichatbot_ph);
-    const url = `https://aistudio.xiaomimimo.com/open-apis/react/chat?xiaomichatbot_ph=${encodedPh}`;
+    const url = `https://mimo.mi.com/studio/open-apis/react/chat?mimo-mi-st_ph=${encodedPh}`;
 
     const searchModel = options.model || process.env.MCP_SEARCH_MODEL || "mimo-v2.6-flash";
     const searchPrompt = /\p{Script=Han}/u.test(query)
@@ -1447,7 +1447,7 @@ export async function performVision(query: string, medias: unknown[], req?: unkn
     const creds = await getCredentials(req);
     const { cookie, xiaomichatbot_ph } = creds;
     const encodedPh = encodeURIComponent(xiaomichatbot_ph);
-    const url = `https://aistudio.xiaomimimo.com/open-apis/react/chat?xiaomichatbot_ph=${encodedPh}`;
+    const url = `https://mimo.mi.com/studio/open-apis/react/chat?mimo-mi-st_ph=${encodedPh}`;
 
     let reqBodyModel: string | undefined;
     if (req && typeof req === "object" && "body" in req && req.body && typeof req.body === "object" && "model" in req.body && typeof req.body.model === "string") {
@@ -1563,8 +1563,8 @@ export async function performVision(query: string, medias: unknown[], req?: unkn
         "Accept": "*/*",
         "Cookie": cookie,
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
-        "Referer": "https://aistudio.xiaomimimo.com/",
-        "Origin": "https://aistudio.xiaomimimo.com",
+        "Referer": "https://mimo.mi.com/studio/",
+        "Origin": "https://mimo.mi.com",
         "x-timezone": "Asia/Shanghai"
     };
 
@@ -1754,7 +1754,7 @@ function smartSplitText(text: string, maxTokens: number): string[] {
 async function performMimoRequest(options: any) {
     const { query, model, conversationId, parentId, xiaomichatbot_ph, cookie, temperature, top_p } = options;
     const encodedPh = encodeURIComponent(xiaomichatbot_ph);
-    const url = `https://aistudio.xiaomimimo.com/open-apis/react/chat?xiaomichatbot_ph=${encodedPh}`;
+    const url = `https://mimo.mi.com/studio/open-apis/react/chat?mimo-mi-st_ph=${encodedPh}`;
     
     const readyModelWithStudio = mapStationModel(model);
 
@@ -1777,8 +1777,8 @@ async function performMimoRequest(options: any) {
         "Content-Type": "application/json",
         "Accept": "*/*",
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
-        "Referer": "https://aistudio.xiaomimimo.com/",
-        "Origin": "https://aistudio.xiaomimimo.com",
+        "Referer": "https://mimo.mi.com/studio/",
+        "Origin": "https://mimo.mi.com",
         "x-timezone": "Asia/Shanghai",
         "Cookie": cookie
     };
