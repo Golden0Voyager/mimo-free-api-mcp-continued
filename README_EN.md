@@ -5,7 +5,7 @@
 English | [简体中文](./README.md)
 
 
-> An advanced OpenAI-compatible gateway + native MCP plugin integration based on the reverse engineering of the official Xiaomi Large Model (MiMo) website ([aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com)). Now upgraded by default to the **MiMo V2.6** series (`mimo-v2.6-flash` / `mimo-v2.6-pro`), supporting the **Thinking (Chain of Thought) protocol** and **Omni (Multimodal) interaction**.
+> An advanced OpenAI-compatible gateway + native MCP plugin integration based on the reverse engineering of the official Xiaomi Large Model (MiMo) website ([mimo.mi.com/studio](https://mimo.mi.com/studio)). Now upgraded by default to the **MiMo V2.6** series (`mimo-v2.6-flash` / `mimo-v2.6-pro`), supporting the **Thinking (Chain of Thought) protocol** and **Omni (Multimodal) interaction**.
 >
 > **🎉 v1.5.0**: Upgraded defaults to the **MiMo V2.6** series (`mimo-v2.6-flash` for chat/search/video/PDF/tools; smart auto-routing to `mimo-v2.6-pro` for image-only vision), added search URL deduplication/metadata/domain filters, multi-image MCP `vision`, and explicit error surfacing. Upstream [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) went unmaintained in April 2026; this repository keeps tracking platform changes.
 
@@ -50,7 +50,7 @@ The project supports passing credentials via environment variables or API header
 ### Method A: One-click .env Deployment (Recommended)
 Create a `.env` file in the root directory (refer to `.env.example`) and fill in the three-part Token obtained from the official website:
 ```env
-# Format: ph.userId.serviceToken
+# Format: ph.userId.mimo-mi-st_serviceToken
 token=xxxxxxxx.yyyyyyyy.zzzzzzzz
 ```
 
@@ -62,37 +62,37 @@ Authorization: Bearer YOUR_MIMO_TOKEN
 
 ### 📖 Beginner's Guide: Get a Token in 3 Minutes
 
-> Prerequisite: registered Xiaomi account, and [aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com) opens normally.
+> Prerequisite: registered Xiaomi account, and [mimo.mi.com/studio](https://mimo.mi.com/studio) opens normally.
 
-1. **Log in** to [aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com).
+1. **Log in** to [mimo.mi.com/studio](https://mimo.mi.com/studio).
 2. **Open DevTools**: press `F12` (macOS: `⌥ + ⌘ + I`), or right-click the page → **Inspect**.
-3. **Open the Cookies panel**: click the **Application** tab → expand **Cookies** in the sidebar → click `https://aistudio.xiaomimimo.com`.
+3. **Open the Cookies panel**: click the **Application** tab → expand **Cookies** in the sidebar → click `https://mimo.mi.com/studio`.
    > Firefox: the tab is **Storage** → **Cookies** in the sidebar.
 4. **Copy three values** — find these rows in the cookie list and double-click the **Value** column to copy:
    | Name | Description |
    | :--- | :--- |
-   | `xiaomichatbot_ph` | Part 1 (short string ending with `==`) |
+   | `mimo-mi-st_ph` | Part 1 (22-character short string) |
    | `userId` | Part 2 (plain digits) |
-   | `serviceToken` | Part 3 (very long string) |
+   | `mimo-mi-st_serviceToken` | Part 3 (very long string) |
 5. **Join them** with dots in order:
    ```text
-   <xiaomichatbot_ph>.<userId>.<serviceToken>
+   <mimo-mi-st_ph>.<userId>.<mimo-mi-st_serviceToken>
    ```
-6. **Write to `.env`**: paste the joined string after `token=` in the project's `.env`, then restart the service (`docker compose up -d` or `npm start`).
+6. **Write to `.env`**: paste the joined string after `token=` in the project's `.env`, then recreate the container (`docker compose up -d --force-recreate`) or `npm start`.
 
 <details>
-<summary>🔎 Can't find serviceToken in the Application panel? Grab it from the Network panel</summary>
+<summary>🔎 Can't find mimo-mi-st_serviceToken in the Application panel? Grab it from the Network panel</summary>
 
 1. Switch DevTools to the **Network** tab and press `F5` to reload.
 2. Click any request starting with `open-apis`.
-3. In **Request Headers**, find the `Cookie:` line and copy the values after `xiaomichatbot_ph=`, `userId=`, and `serviceToken=` (each value ends at the next `;`).
+3. In **Request Headers**, find the `Cookie:` line and copy the values after `mimo-mi-st_ph=`, `userId=`, and `mimo-mi-st_serviceToken=` (each value ends at the next `;`).
 
 </details>
 
 > [!IMPORTANT]
 > - **Tokens expire** (usually lasting months). If all models suddenly return **empty replies**, it's 99% an expired token — re-capture and update `.env`.
 > - **Never share your Token**: it is equivalent to your account session. `.env` is excluded by `.gitignore`; do not commit or share it.
-> - The third part, `serviceToken`, is an `HttpOnly` cookie — invisible to `document.cookie`; use the panels above.
+> - The third part, `mimo-mi-st_serviceToken`, is an `HttpOnly` cookie — invisible to `document.cookie`; use the panels above.
 
 ---
 
@@ -161,7 +161,7 @@ docker run -d --name mimo-free-api-mcp \
 ```
 
 > [!NOTE]
-> - **The image contains no credentials**: every user must inject **their own** token via `-e token=` (see the "Beginner's Guide" above), or the split form `-e xiaomichatbot_ph=xxx -e userId=xxx -e xiaomichatbot_serviceToken=xxx`.
+> - **The image contains no credentials**: every user must inject **their own** token via `-e token=` (see the "Beginner's Guide" above), or the split form `-e mimo-mi-st_ph=xxx -e userId=xxx -e mimo-mi-st_serviceToken=xxx`.
 > - When the token expires there is no need to re-pull the image — just remove and re-run with a fresh token: `docker rm -f mimo-free-api-mcp`.
 > - See all published versions on the [package page](https://github.com/Golden0Voyager/mimo-free-api-mcp-continued/pkgs/container/mimo-free-api-mcp-continued); a `latest` tag tracks the mainline.
 
@@ -192,10 +192,10 @@ You are the automated deployment assistant for the mimo-free-api-mcp project. Ex
 - Completion criteria: README.md and docker-compose.yml exist.
 
 [Phase 2: Obtain credentials (critical)]
-- Goal: get three cookies of a LOGGED-IN session for domain aistudio.xiaomimimo.com: xiaomichatbot_ph, userId, serviceToken. Note serviceToken is an HttpOnly cookie.
-- Path A (you have browser control, e.g. Playwright/CDP/browser extension): open https://aistudio.xiaomimimo.com (prefer reusing the user's logged-in browser session); if the page shows logged-out, stop and ask the user to sign in with their Xiaomi account in that browser first. Then read the three cookie values via the CDP/Playwright cookie API (which can read HttpOnly).
+- Goal: get three cookies of a LOGGED-IN session for domain mimo.mi.com/studio: mimo-mi-st_ph, userId, mimo-mi-st_serviceToken. Note mimo-mi-st_serviceToken is an HttpOnly cookie.
+- Path A (you have browser control, e.g. Playwright/CDP/browser extension): open https://mimo.mi.com/studio (prefer reusing the user's logged-in browser session); if the page shows logged-out, stop and ask the user to sign in with their Xiaomi account in that browser first. Then read the three cookie values via the CDP/Playwright cookie API (which can read HttpOnly).
 - Path B (no browser control): ask the user to follow the "Beginner's Guide: Get a Token in 3 Minutes" section of the README and paste the three cookie values to you.
-- Join the values as <ph>.<userId>.<serviceToken> and write them into .env in the project root: token=<joined> (single line; .env is git-ignored, do not commit it).
+- Join the values as <ph>.<userId>.<mimo-mi-st_serviceToken> and write them into .env in the project root: token=<joined> (single line; .env is git-ignored, do not commit it).
 - Security: the token is equivalent to the user's account session; never print it fully in logs or chat.
 - Completion criteria: .env exists with a token= line in three-part format (two dot separators).
 
