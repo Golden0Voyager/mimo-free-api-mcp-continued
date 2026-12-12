@@ -16,10 +16,10 @@ interface TokenStore {
 const activeTokens = new Map<string, TokenStore>();
 
 /**
- * 提取 xiaomichatbot_ph
+ * 提取 mimo-mi-st_ph
  */
 function extractXiaomichatbotPh(cookie: string): string | null {
-    const match = cookie.match(/xiaomichatbot_ph="?([^";\s]+)"?/);
+    const match = cookie.match(/(?:mimo-mi-st_ph|xiaomichatbot_ph)="?([^";\s]+)"?/);
     return match ? match[1] : null;
 }
 
@@ -84,9 +84,9 @@ export async function heartbeatMimo() {
             const ph = extractXiaomichatbotPh(token.cookie);
             if (!ph) continue;
 
-            const url = `https://aistudio.xiaomimimo.com/open-apis/user/mi/get?xiaomichatbot_ph=${ph}`;
+            const url = `https://mimo.mi.com/studio/open-apis/user/mi/get?mimo-mi-st_ph=${ph}`;
             const response = await axios.get(url, {
-                headers: { "Cookie": token.cookie, "Referer": "https://aistudio.xiaomimimo.com/" },
+                headers: { "Cookie": token.cookie, "Referer": "https://mimo.mi.com/studio/" },
                 timeout: 10000,
                 validateStatus: () => true
             });
