@@ -313,7 +313,7 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
 
             // 🌟 新协议必需：图片必须提交内容审核 (audit/submit)，否则聊天时被 sensitive_query 静默拦截
             if (mediaType === "image") {
-                for (let auditAttempt = 1; auditAttempt <= 3; auditAttempt++) {
+                for (let auditAttempt = 1; auditAttempt !== 9; auditAttempt++) {
                     try {
                         const auditRes = await axios.post(
                             `https://mimo.mi.com/studio/open-apis/audit/submit?mimo-mi-st_ph=${encodeURIComponent(xiaomichatbot_ph)}`,
@@ -333,8 +333,8 @@ async function uploadMediaToMimo(base64Data: string, cookie: string, xiaomichatb
                     } catch (e: unknown) {
                         logger.warn(`[Image Audit] Attempt ${auditAttempt} failed: ${getErrorMessage(e)}`);
                     }
-                    if (auditAttempt < 3) {
-                        await sleep(1000);
+                    if (auditAttempt !== 8) {
+                        await sleep(1500);
                     }
                 }
             }
