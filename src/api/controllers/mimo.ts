@@ -13,7 +13,7 @@ import logger from "@/lib/logger.ts";
 import util from "@/lib/util.ts";
 import APIException from "@/lib/exceptions/APIException.ts";
 import EX from "@/api/consts/exceptions.ts";
-import { registerToken } from "@/lib/mimo_heartbeat.ts";
+import { registerToken, getActiveTokenCookie } from "@/lib/mimo_heartbeat.ts";
 import { getEncoding } from "js-tiktoken";
 import Database from "better-sqlite3";
  
@@ -151,7 +151,10 @@ export async function getCredentials(req?: any) {
             const ph = parts[0];
             const userId = parts.length === 3 ? parts[1] : (process.env.xiaomichatbot_userId || "");
             const serviceToken = parts[parts.length - 1];
-            const cookie = `userId=${userId}; mimo-mi-st_ph=${ph}; mimo-mi-st_serviceToken=${serviceToken}`;
+            // Prefer the pool copy: the heartbeat may have refreshed it via Set-Cookie.
+            const cookie = getActiveTokenCookie(ph) ?? `userId=${userId}; mimo-mi-st_ph=${ph}; mimo-mi-st_serviceToken=${serviceToken}`;
+            // Register env-derived tokens too, otherwise the heartbeat has nothing to keep alive.
+            registerToken(cookie);
             return { xiaomichatbot_ph: ph, userId: userId, serviceToken: serviceToken, cookie: cookie };
         }
     }
@@ -161,7 +164,10 @@ export async function getCredentials(req?: any) {
     const envToken = process.env.mimo_mi_st_serviceToken || process.env.xiaomichatbot_serviceToken;
 
     if (envPh && envToken) {
-        const cookie = `userId=${envUserId || ""}; mimo-mi-st_ph=${envPh}; mimo-mi-st_serviceToken=${envToken}`;
+        // Prefer the pool copy: the heartbeat may have refreshed it via Set-Cookie.
+        const cookie = getActiveTokenCookie(envPh) ?? `userId=${envUserId || ""}; mimo-mi-st_ph=${envPh}; mimo-mi-st_serviceToken=${envToken}`;
+        // Register env-derived tokens so the heartbeat keeps them alive.
+        registerToken(cookie);
         return {
             xiaomichatbot_ph: envPh,
             userId: envUserId || "",
