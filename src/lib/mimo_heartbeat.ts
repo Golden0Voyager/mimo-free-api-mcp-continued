@@ -71,11 +71,22 @@ export function getActiveTokens() {
 }
 
 /**
+ * Get the pool's current cookie for a token id (ph), if tracked.
+ * The heartbeat may have refreshed it via Set-Cookie.
+ */
+export function getActiveTokenCookie(ph: string): string | undefined {
+    return activeTokens.get(ph)?.cookie;
+}
+
+/**
  * 对池中所有有效 Token 执行保活握手
  */
 export async function heartbeatMimo() {
     const tokens = getActiveTokens();
-    if (tokens.length === 0) return;
+    if (tokens.length === 0) {
+        logger.warn("[Heartbeat] Token pool is empty; nothing to keep alive.");
+        return;
+    }
 
     logger.info(`Starting heartbeat for ${tokens.length} active tokens...`);
 
