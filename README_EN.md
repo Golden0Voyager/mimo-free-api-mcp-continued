@@ -14,6 +14,10 @@ English | [简体中文](./README.md)
 > [!IMPORTANT]
 > **Project boundary**: This is a community-maintained, unofficial derivative project with no affiliation to or endorsement by Xiaomi. "MiMo", "Xiaomi" and related names/trademarks belong to their respective owners. This repository continues [Fu-Jie/mimo-free-api-mcp](https://github.com/Fu-Jie/mimo-free-api-mcp) (GPL-3.0); incremental code belongs to this repository's maintainers and is released under the same license. See "Upstream & Contributions" at the end for full attribution.
 
+> [!CAUTION]
+> **Account suspension risk (observed in 2026-12)**: Xiaomi's official MiMo web UI explicitly warns that **"logging in and using MiMo via API channels" is an unauthorized method of use** and that non-official login or usage **may put your account at risk**. In our own testing we hit **HTTP 461 "永久封禁" (permanent ban)** on chat calls, and session tokens lasted only **~15–22 hours**. **Do not use your primary or valuable account**; migrate to [official API Keys](https://platform.xiaomimimo.com/console/api-keys) for real use. See [⚠️ Account Suspension & Risk-Control Risks](#-account-suspension--risk-control-risks-read-before-use) below.
+
+
 ## 🚀 Quick Access (60-second setup)
 
 **Live example** (measured 2026-12-12 against the new `mimo.mi.com/studio` endpoint):
@@ -161,7 +165,7 @@ Authorization: Bearer YOUR_MIMO_TOKEN
 </details>
 
 > [!IMPORTANT]
-> - **Tokens expire** (usually lasting months). If all models suddenly return **empty replies**, it's 99% an expired token — re-capture and update `.env`.
+> - **Tokens have a short lifetime**: in our measurements `mimo-mi-st_serviceToken` lasted only **~15–22 hours** (it is a session cookie), **cannot be renewed by heartbeats**, and can be invalidated early by risk control. If calls suddenly fail with `401 Unauthorized` or the upstream returns `461 永久封禁`, the token is expired or the session has been risk-flagged. Re-capture and update `.env` (then run `docker compose up -d --force-recreate`) — note that **re-importing a token does not lift** an account restriction or ban.
 > - **Never share your Token**: it is equivalent to your account session. `.env` is excluded by `.gitignore`; do not commit or share it.
 > - The third part, `mimo-mi-st_serviceToken`, is an `HttpOnly` cookie — invisible to `document.cookie`; use the panels above.
 
@@ -292,7 +296,7 @@ You are the automated deployment assistant for the mimo-free-api-mcp project. Ex
 ## ❓ FAQ
 
 **Q: Search/vision returns 401 or empty results?**
-Check the container log (`docker logs mimo-free-api-mcp`) for the real upstream status code. The most common causes are an expired token, or a token mixing segments from two different logins (e.g. `mimo-mi-st_ph` from one session and `mimo-mi-st_serviceToken` from another). Re-export all three cookies from the **same logged-in session** per the Token tutorial, reassemble `.env`, then run `docker compose up -d --force-recreate`.
+Check the container log (`docker logs mimo-free-api-mcp`) for the real upstream status code (401 means session expired; an HTTP 461 plain-text `永久封禁` response means upstream risk control flagged the session — see "Account Suspension & Risk-Control Risks" above). The most common causes are an expired token, or a token mixing segments from two different logins (e.g. `mimo-mi-st_ph` from one session and `mimo-mi-st_serviceToken` from another). Re-export all three cookies from the **same logged-in session** per the Token tutorial, reassemble `.env`, then run `docker compose up -d --force-recreate`.
 
 **Q: I updated the token in `.env` but nothing changed?**
 The token is injected when the container is created; editing the file alone does nothing. Recreate with `--force-recreate` so the new `.env` takes effect — do **not** add `--build`: credentials are runtime-injected and the image contains no token, so rebuilding changes nothing.
@@ -311,6 +315,36 @@ On the Glama listing page you can:
 - test tool calls online via the [MCP Inspector](https://glama.ai/mcp/inspector) (bring your own token; no credentials are bundled with this project).
 
 ---
+## ⚠️ Account Suspension & Risk-Control Risks (Read Before Use)
+
+Everything below comes from real tests of this repository and official platform notices observed in **December 2026** — not speculation.
+
+### 1. Xiaomi explicitly classifies non-official login as an unauthorized method
+
+On 2026-12-27, clicking sign-in on the `mimo.mi.com/studio` web page triggered this official notice (original Chinese text shown verbatim to users):
+
+> 尊敬的用户，我们检测到您通过 API 渠道登录并使用 MiMo，这属于未经授权的使用方式。为保障账户安全，请及时前往 MiMo 控制台 → API Keys 创建您的专属 API Key，并通过 API 方式重新接入。通过非官方途径登录或使用可能造成账号风险，请立即停止使用并迁移至官方 API。感谢理解与配合。
+
+Translation: *We detected that you are logging in to and using MiMo via API channels, which is an unauthorized method of use. For account security, please go to the MiMo Console → API Keys to create your own API Key and reconnect via the API. Logging in or using MiMo through unofficial channels may cause account risk. Please stop immediately and migrate to the official API.*
+
+Xiaomi's official integration path is **MiMo Open Platform API Keys**: [https://platform.xiaomimimo.com/console/api-keys](https://platform.xiaomimimo.com/console/api-keys) (verified reachable). This repository reuses reverse-engineered web-session cookies and is **not** part of that official path.
+
+### 2. Observed risk-control and ban behavior
+
+- **HTTP 461 "永久封禁" (permanent ban)**: non-browser clients (Node / scripts) calling `react/chat` with web cookies received a plain-text response `永久封禁` with status **HTTP 461**, rather than a normal JSON 401.
+- **A passing cookie pre-check does not mean usable**: at the exact time `react/chat` returned 461, the same cookie still returned `200 {"code":0}` from `user/mi/get` (the user-info endpoint). **Validating cookies via the user-info endpoint is therefore insufficient to conclude that chat/search works or that the session is not risk-flagged.**
+- **Measured token lifetime is only ~15–22 hours**: a session cookie set issued on 12-16 was still valid at 12-17 05:41 and returned 401 (expired) by 12-17 12:39 (surviving ~15–22 hours). The built-in heartbeat probed it every 2 hours and never received a renewing `Set-Cookie` header from upstream — heartbeats can *detect* expiry, not *extend* a session.
+- **Non-browser client fingerprinting**: the same credentials were rejected via script/Node requests while browser access behaved differently, indicating upstream inspection of non-browser request fingerprints (e.g., TLS/HTTP2 and client patterns).
+- **Cross-session mixing and multi-IP concurrency increase risk**: assembling cookie segments from different logins, or sharing one session across different IPs/devices concurrently, easily triggers upstream session revocation (cookies in the browser get cleared by the server).
+
+### 3. Recommendations & liability
+
+1. **Use the official API for anything that matters**: treat this project only as a short-term local experiment; **do not run production or mission-critical workflows on it**.
+2. **Never test with your primary account**: use a disposable test account whose loss you can afford, and never an account tied to Xiaomi Cloud, Mi Home devices, or other assets.
+3. **Do not rely on automation to evade risk control**: this project does not promise that automated cookie extraction or heartbeat keep-alive can bypass platform restrictions. Automatic renewal logic fails once upstream enforces fixed session expiry, and frequent replay can itself aggravate risk scoring.
+4. Continuing to use this project means you accept these risks (see Disclaimer item 4 below); any **account restriction, feature ban, or permanent suspension is solely at your own risk**.
+
+---
 ## ⚖️ Disclaimer
 
 Please read and understand the following terms before using this project:
@@ -318,7 +352,7 @@ Please read and understand the following terms before using this project:
 1. **Not an official project**: This project has **no affiliation** with Xiaomi Inc. or its MiMo products. The "MiMo" name and trademarks belong to Xiaomi. It is implemented by reverse-engineering the official web interface, for technical learning and research purposes only.
 2. **License & use**: This project is licensed under GPL-3.0 (see item 6), which itself permits commercial use; however, connecting to Xiaomi's official services requires compliance with its user agreement and applicable laws, and account/compliance risks are borne by the user.
 3. **No stability guarantee**: The official interface may change or be hardened at any time, breaking part or all of this project's functionality; the author and contributors make no promises regarding availability or accuracy.
-4. **Use at your own risk**: Any consequences of using this project (including capturing and using Tokens) — including but not limited to account restrictions, risk control, or bans — are **borne by the user**.
+4. **Use at your own risk (bans observed in testing)**: Upstream publicly states that non-official login is an "unauthorized method of use" carrying account risk, and we observed HTTP 461 "永久封禁" (permanent ban) ourselves. Any consequences of using this project (including capturing and using Tokens) — including but not limited to account restrictions, risk control, session revocation, or permanent bans — are **borne by the user**.
 5. **Compliance**: Please comply with the official Xiaomi MiMo user agreement and applicable laws and regulations; upon official request, this project will cease maintenance.
 6. **License**: The code is open-sourced under [GPL-3.0](./LICENSE); the project comes with no warranty, express or implied.
 
